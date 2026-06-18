@@ -20,407 +20,992 @@ html_content = '''<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Multi Resume Analyzer - Real Skill Matching</title>
+    <title>SkillScope Analyzer - Intelligent Resume Parsing</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <style>
-        *{margin:0;padding:0;box-sizing:border-box}
-        :root{
-            --primary:#667eea;
-            --primary-dark:#764ba2;
-            --secondary:#218D99;
-            --success:#10b981;
-            --warning:#f59e0b;
-            --danger:#ef4444;
-            --light:#f3f4f6;
-            --white:#ffffff;
+
+        html {
+            font-size: 13px; /* Smaller base font to naturally scale down all rem units */
         }
-        body{
-            font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-            background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
-            min-height:100vh;
-            color:#333;
-            padding:20px;
+
+        :root {
+            --primary: #818cf8;
+            --primary-hover: #6366f1;
+            --primary-light: rgba(129, 140, 248, 0.15);
+            --secondary: #f8fafc;
+            --background: #0f172a;
+            --surface: rgba(30, 41, 59, 0.6);
+            --surface-hover: rgba(30, 41, 59, 0.8);
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --success-light: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-light: rgba(245, 158, 11, 0.15);
+            --danger: #ef4444;
+            --danger-light: rgba(239, 68, 68, 0.15);
+            --border: rgba(255, 255, 255, 0.08);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --radius-full: 9999px;
+            --shadow-sm: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+            --transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            --glass-blur: blur(12px);
         }
-        .container{max-width:1300px;margin:0 auto}
-        .header{
-            background:var(--white);
-            padding:1.7rem 2rem;
-            border-radius:12px;
-            box-shadow:0 10px 30px rgba(0,0,0,0.12);
-            margin-bottom:1.8rem;
-            text-align:center;
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-        .header h1{color:var(--secondary);font-size:2.2rem;margin-bottom:.4rem}
-        .header p{color:#555;font-size:.95rem}
-        .main-grid{
-            display:grid;
-            grid-template-columns:1.1fr 1.4fr;
-            gap:1.8rem;
-            margin-bottom:2rem;
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--background);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.1), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.1), transparent 25%),
+                radial-gradient(circle at 50% 100%, rgba(236, 72, 153, 0.08), transparent 30%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 1.5rem 1rem;
+            line-height: 1.4;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
-        .panel{
-            background:var(--white);
-            padding:1.7rem;
-            border-radius:12px;
-            box-shadow:0 10px 30px rgba(0,0,0,0.12);
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            width: 100%;
         }
-        .panel h2{
-            font-size:1.1rem;
-            color:var(--secondary);
-            margin-bottom:1rem;
-            border-bottom:2px solid var(--light);
-            padding-bottom:.5rem;
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInDown 0.6s ease-out forwards;
         }
-        .config-section{margin-bottom:1.3rem}
-        .config-section h3{
-            font-size:.95rem;
-            color:#333;
-            margin-bottom:.3rem;
+
+        .header h1 {
+            color: var(--secondary);
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
-        .skill-input{
-            display:flex;
-            gap:.4rem;
-            margin-bottom:.45rem;
+
+        .header h1 span {
+            background: linear-gradient(135deg, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
         }
-        .skill-input input{
-            flex:1;
-            padding:.45rem .55rem;
-            border-radius:6px;
-            border:1px solid #ddd;
-            font-size:.85rem;
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            font-weight: 400;
         }
-        .skill-input button{
-            padding:.45rem .8rem;
-            border-radius:6px;
-            border:none;
-            background:var(--danger);
-            color:#fff;
-            font-size:.8rem;
-            cursor:pointer;
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            align-items: start; /* Prevent right panel from stretching to match left panel */
+            animation: fadeInUp 0.6s ease-out 0.1s forwards;
+            opacity: 0;
+            animation-fill-mode: forwards;
         }
-        .skill-input button:hover{background:#dc2626}
-        .skill-list{min-height:32px}
-        .skill-badge{
-            display:inline-block;
-            background:var(--primary);
-            color:#fff;
-            padding:.3rem .7rem;
-            border-radius:999px;
-            margin:.16rem;
-            font-size:.78rem;
+
+        .panel {
+            background: var(--surface);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+            position: relative;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
         }
-        .skill-badge .remove{
-            margin-left:.35rem;
-            font-weight:bold;
-            cursor:pointer;
+        
+        .panel:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: rgba(255, 255, 255, 0.12);
         }
-        .hint{font-size:.75rem;color:#888;margin-top:.1rem}
-        .upload-area{
-            border:2px dashed var(--primary);
-            border-radius:10px;
-            padding:1.7rem 1.2rem;
-            text-align:center;
-            background:#f9fafb;
-            cursor:pointer;
-            transition:.25s;
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0.4;
+            transition: var(--transition);
         }
-        .upload-area:hover{
-            border-color:var(--secondary);
-            background:#eef2ff;
+        
+        .panel:hover::before {
+            opacity: 0.8;
         }
-        .upload-area.dragover{
-            border-color:var(--secondary);
-            background:#e0e7ff;
+
+        .panel h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
         }
-        .upload-area h3{color:var(--secondary);margin-bottom:.3rem}
-        .upload-area p{font-size:.8rem;color:#666}
-        #fileInput{display:none}
-        .file-list{margin-top:1rem}
-        .file-item{
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            background:var(--light);
-            padding:.6rem .9rem;
-            border-radius:8px;
-            font-size:.85rem;
-            margin-bottom:.35rem;
+
+        .panel h2::before {
+            content: '';
+            display: block;
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, #818cf8, #c084fc);
+            border-radius: 4px;
         }
-        .file-item button{
-            border:none;
-            padding:.35rem .75rem;
-            border-radius:6px;
-            font-size:.75rem;
-            background:var(--danger);
-            color:#fff;
-            cursor:pointer;
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
         }
-        .file-item button:hover{background:#dc2626}
-        .btn-row{
-            display:flex;
-            gap:.6rem;
-            margin-top:1.1rem;
+
+        .config-section {
+            background: rgba(15, 23, 42, 0.4);
+            padding: 0.85rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
         }
-        .btn{
-            flex:1;
-            border:none;
-            border-radius:8px;
-            padding:.8rem 1rem;
-            font-size:.9rem;
-            font-weight:600;
-            cursor:pointer;
-            transition:.25s;
+
+        .config-section:hover {
+            background: rgba(15, 23, 42, 0.6);
+            border-color: rgba(255, 255, 255, 0.1);
         }
-        .btn-primary{
-            background:var(--primary);
-            color:#fff;
+
+        .config-section h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
         }
-        .btn-primary:hover{
-            background:#5568d3;
-            box-shadow:0 8px 20px rgba(102,126,234,0.4);
-            transform:translateY(-1px);
+
+        .skill-input {
+            display: flex;
+            gap: 0.4rem;
+            margin-bottom: 0.6rem;
         }
-        .btn-primary:disabled{
-            background:#999;
-            cursor:not-allowed;
+
+        .skill-input input {
+            flex: 1;
+            padding: 0.4rem 0.6rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            font-size: 0.8rem;
+            font-family: inherit;
+            transition: var(--transition);
+            outline: none;
         }
-        .btn-secondary{
-            background:var(--light);
-            color:var(--secondary);
-            border:1px solid var(--secondary);
+
+        .skill-input input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+            background: rgba(0, 0, 0, 0.3);
         }
-        .btn-secondary:hover{
-            background:var(--secondary);
-            color:#fff;
+
+        .skill-input button {
+            padding: 0.4rem 0.75rem;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
         }
-        .weights{
-            display:grid;
-            grid-template-columns:repeat(2,minmax(0,1fr));
-            gap:.8rem;
-            margin-top:.6rem;
+
+        .skill-input button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
         }
-        .weight-box label{
-            font-size:.8rem;
-            font-weight:500;
-            color:#333;
+
+        .skill-list {
+            min-height: 28px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
         }
-        .weight-box input{
-            margin-top:.2rem;
-            width:70px;
-            padding:.35rem;
-            border-radius:6px;
-            border:1px solid #ddd;
-            font-size:.8rem;
-            text-align:center;
+
+        .skill-badge {
+            display: inline-flex;
+            align-items: center;
+            background: var(--primary-light);
+            color: #c7d2fe;
+            padding: 0.25rem 0.6rem;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 500;
+            border: 1px solid rgba(129, 140, 248, 0.2);
+            animation: zoomIn 0.2s ease-out;
+            transition: var(--transition);
         }
-        .results{
-            background:var(--white);
-            padding:1.7rem;
-            border-radius:12px;
-            box-shadow:0 10px 30px rgba(0,0,0,0.12);
-            margin-bottom:1rem;
+        
+        .skill-badge:hover {
+            background: rgba(129, 140, 248, 0.25);
+            border-color: rgba(129, 140, 248, 0.4);
         }
-        .results.hidden{display:none}
-        .loading{
-            text-align:center;
-            padding:2rem;
-            color:var(--secondary);
+
+        .skill-badge .remove {
+            margin-left: 0.4rem;
+            cursor: pointer;
+            font-weight: 600;
+            opacity: 0.6;
+            transition: var(--transition);
         }
-        .spinner{
-            border:4px solid var(--light);
-            border-top:4px solid var(--primary);
-            border-radius:50%;
-            width:40px;
-            height:40px;
-            animation:spin 1s linear infinite;
-            margin:0 auto 1rem;
+
+        .skill-badge .remove:hover {
+            opacity: 1;
+            color: #fca5a5;
         }
-        @keyframes spin{
-            0%{transform:rotate(0deg)}
-            100%{transform:rotate(360deg)}
+
+        .hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
         }
-        .results-header{
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            border-bottom:2px solid var(--light);
-            padding-bottom:.6rem;
-            margin-bottom:1rem;
+
+        .upload-area {
+            border: 2px dashed rgba(255,255,255,0.15);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.3);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 150px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
         }
-        .results-header h2{
-            font-size:1.1rem;
-            color:var(--secondary);
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at center, var(--primary-light), transparent 70%);
+            opacity: 0;
+            transition: var(--transition);
         }
-        .results-header select{
-            padding:.35rem .7rem;
-            border-radius:6px;
-            border:1px solid #ddd;
-            font-size:.8rem;
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.5);
         }
-        .stats-grid{
-            display:grid;
-            grid-template-columns:repeat(4,minmax(0,1fr));
-            gap:.7rem;
-            margin-bottom:1.2rem;
+
+        .upload-area:hover::before, .upload-area.dragover::before {
+            opacity: 1;
         }
-        .stat-box{
-            background:var(--light);
-            border-radius:8px;
-            padding:.7rem .8rem;
-            text-align:center;
+
+        .upload-icon {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+            transition: var(--transition);
+            position: relative;
+            z-index: 2;
         }
-        .stat-value{font-size:1.1rem;font-weight:700;color:var(--secondary)}
-        .stat-label{font-size:.75rem;color:#666;margin-top:.15rem}
-        .view-toggle{
-            display:flex;
-            gap:.5rem;
-            margin-bottom:1rem;
+
+        .upload-area:hover .upload-icon {
+            transform: translateY(-4px) scale(1.05);
+            filter: drop-shadow(0 8px 12px rgba(99, 102, 241, 0.3));
         }
-        .view-btn{
-            padding:.4rem .9rem;
-            border-radius:6px;
-            border:1px solid #ddd;
-            background:#fff;
-            font-size:.8rem;
-            cursor:pointer;
+
+        .upload-area h3 {
+            color: var(--secondary);
+            margin-bottom: 0.3rem;
+            font-weight: 600;
+            font-size: 1rem;
+            position: relative;
+            z-index: 2;
         }
-        .view-btn.active{
-            background:var(--primary);
-            color:#fff;
-            border-color:var(--primary);
+
+        .upload-area p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            position: relative;
+            z-index: 2;
         }
-        .view-section.hidden{display:none}
-        .card{
-            background:var(--light);
-            border-radius:10px;
-            border-left:5px solid var(--primary);
-            padding:1rem .9rem;
-            margin-bottom:.9rem;
-            transition:.2s;
+
+        #fileInput {
+            display: none;
         }
-        .card.high{border-left-color:var(--success)}
-        .card.medium{border-left-color:var(--warning)}
-        .card.low{border-left-color:var(--danger)}
-        .card:hover{
-            box-shadow:0 8px 20px rgba(0,0,0,0.12);
-            transform:translateX(3px);
+
+        .file-list {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-height: 120px;
+            overflow-y: auto;
         }
-        .card-header{
-            display:flex;
-            justify-content:space-between;
-            align-items:flex-start;
-            margin-bottom:.7rem;
+        
+        .file-list::-webkit-scrollbar {
+            width: 6px;
         }
-        .resume-name{font-weight:600;font-size:.95rem}
-        .score-circle{
-            width:60px;height:60px;border-radius:50%;
-            display:flex;align-items:center;justify-content:center;
-            font-size:1.05rem;font-weight:700;color:#fff;margin:0 auto;
+        .file-list::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
         }
-        .score-circle.high{background:var(--success)}
-        .score-circle.medium{background:var(--warning)}
-        .score-circle.low{background:var(--danger)}
-        .score-label{font-size:.7rem;color:#666;text-align:center;margin-top:.2rem}
-        .score-grid{
-            display:grid;
-            grid-template-columns:repeat(2,minmax(0,1fr));
-            gap:.5rem;
-            margin-bottom:.7rem;
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 0.6rem 0.85rem;
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+            animation: slideInRight 0.3s ease-out;
+            transition: var(--transition);
         }
-        .score-item{
-            background:#fff;
-            border-radius:8px;
-            padding:.5rem .55rem;
+        
+        .file-item:hover {
+            background: rgba(15, 23, 42, 0.7);
+            border-color: rgba(255,255,255,0.1);
         }
-        .score-item-label{
-            font-size:.7rem;
-            text-transform:uppercase;
-            color:#777;
+
+        .file-item span {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-main);
+            font-weight: 500;
         }
-        .score-item-value{
-            font-size:.95rem;
-            font-weight:700;
-            color:var(--secondary);
-            margin-top:.1rem;
+
+        .file-item button {
+            border: none;
+            padding: 0.35rem 0.75rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            background: var(--danger-light);
+            color: #fca5a5;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
         }
-        .progress-bar{
-            width:100%;height:5px;border-radius:999px;
-            background:#e5e7eb;margin-top:.25rem;overflow:hidden;
+
+        .file-item button:hover {
+            background: var(--danger);
+            color: #fff;
         }
-        .progress-fill{
-            height:100%;background:var(--primary);transition:width .25s;
+
+        .btn-row {
+            display: flex;
+            gap: 0.85rem;
+            margin-top: auto; /* Push buttons to the bottom of the container if it stretches, but since we disabled stretch, it just pads nicely */
+            padding-top: 1.25rem;
         }
-        .skills-block{margin-top:.5rem}
-        .skills-block h4{
-            font-size:.8rem;
-            color:#333;
-            margin-bottom:.25rem;
+
+        .btn {
+            flex: 1;
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 0.85rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
         }
-        .skill-tag{
-            display:inline-block;
-            border-radius:999px;
-            padding:.25rem .55rem;
-            font-size:.72rem;
-            margin:.12rem;
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 150%; height: 150%;
+            background: rgba(255,255,255,0.1);
+            transform: translate(-50%, -50%) rotate(45deg) translateY(100%);
+            transition: transform 0.5s ease-in-out;
         }
-        .skill-found{background:#d1fae5;color:#065f46}
-        .skill-missing{background:#fee2e2;color:#7f1d1d}
-        table{
-            width:100%;
-            border-collapse:collapse;
-            font-size:.8rem;
+        
+        .btn:hover::after {
+            transform: translate(-50%, -50%) rotate(45deg) translateY(-100%);
         }
-        th,td{
-            padding:.5rem .45rem;
-            border-bottom:1px solid #eee;
-            text-align:left;
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #a855f7);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
         }
-        th{
-            background:var(--light);
-            color:var(--secondary);
-            font-weight:600;
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.4);
         }
-        tr:hover{background:#fafafa}
-        .rank-badge{
-            display:inline-block;
-            border-radius:999px;
-            padding:.18rem .6rem;
-            font-size:.72rem;
-            color:#fff;
-            background:var(--primary);
-            font-weight:600;
+
+        .btn-secondary {
+            background: rgba(30, 41, 59, 0.8);
+            color: var(--text-main);
+            border: 1px solid var(--border);
         }
-        .rank-badge.first{background:#fbbf24}
-        .rank-badge.second{background:#9ca3af}
-        .rank-badge.third{background:#d97706}
-        .error{
-            background:#fee2e2;
-            color:#7f1d1d;
-            padding:1rem;
-            border-radius:8px;
-            margin-top:1rem;
+
+        .btn-secondary:hover {
+            background: rgba(51, 65, 85, 0.8);
+            border-color: rgba(255,255,255,0.15);
+            transform: translateY(-1px);
         }
-        @media(max-width:980px){
-            .main-grid{grid-template-columns:1fr}
-            .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+        .weights {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0.85rem;
+            margin-top: 0.4rem;
         }
-        @media(max-width:640px){
-            .stats-grid{grid-template-columns:1fr}
-            .score-grid{grid-template-columns:1fr}
+
+        .weight-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
         }
+
+        .weight-box label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .weight-box input {
+            padding: 0.45rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            text-align: center;
+            font-family: inherit;
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            transition: var(--transition);
+        }
+        
+        .weight-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .results {
+            background: var(--surface);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            padding: 2rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            margin-top: 1.5rem;
+            border: 1px solid var(--border);
+            animation: fadeInUp 0.6s ease-out forwards;
+            position: relative;
+        }
+
+        .results.hidden {
+            display: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid rgba(129, 140, 248, 0.2);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.68, -0.55, 0.26, 1.55) infinite;
+            margin: 0 auto 1.25rem;
+        }
+
+        .loading p {
+            color: var(--text-main);
+            font-weight: 500;
+            font-size: 1.1rem;
+            background: linear-gradient(90deg, #fff, #94a3b8, #fff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 2.5s linear infinite;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .results-header h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .results-header select {
+            padding: 0.6rem 1.25rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-main);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            outline: none;
+            cursor: pointer;
+            transition: var(--transition);
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.8rem center;
+            background-size: 0.9em;
+            padding-right: 2.2rem;
+        }
+        
+        .results-header select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent);
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .stat-box:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-sm);
+            border-color: rgba(129, 140, 248, 0.25);
+            background: rgba(15, 23, 42, 0.5);
+        }
+        
+        .stat-box:hover::before {
+            opacity: 1;
+        }
+
+        .stat-value {
+            font-size: 2.25rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #818cf8, #e879f9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.2;
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 0.4rem;
+            margin-bottom: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.35rem;
+            border-radius: var(--radius-md);
+            width: fit-content;
+            border: 1px solid var(--border);
+        }
+
+        .view-btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: transparent;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .view-btn.active {
+            background: var(--surface);
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .view-btn:not(.active):hover {
+            color: var(--text-main);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .view-section.hidden {
+            display: none;
+        }
+
+        #cardsContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+        }
+
+        .card.high::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .card.medium::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .card.low::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        .card:hover {
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transform: translateY(-4px);
+            border-color: rgba(255,255,255,0.12);
+            background: rgba(15, 23, 42, 0.6);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .resume-name {
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--secondary);
+            word-break: break-word;
+            padding-right: 1.25rem;
+            line-height: 1.3;
+        }
+
+        .score-circle {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            position: relative;
+        }
+        
+        .score-circle::after {
+            content: '';
+            position: absolute;
+            top: -3px; left: -3px; right: -3px; bottom: -3px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.15);
+        }
+
+        .score-circle.high { background: linear-gradient(135deg, #10b981, #059669); }
+        .score-circle.high::after { border-color: rgba(16, 185, 129, 0.3); }
+        
+        .score-circle.medium { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .score-circle.medium::after { border-color: rgba(245, 158, 11, 0.3); }
+        
+        .score-circle.low { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .score-circle.low::after { border-color: rgba(239, 68, 68, 0.3); }
+
+        .score-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 0.6rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+            padding: 1.25rem;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .score-item-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .score-item-value {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--secondary);
+            margin-bottom: 0.6rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            border-radius: var(--radius-full);
+            background: rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #c084fc);
+            border-radius: var(--radius-full);
+            transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .skills-block {
+            margin-top: 1.25rem;
+        }
+
+        .skills-block h4 {
+            font-size: 0.85rem;
+            color: var(--text-main);
+            margin-bottom: 0.6rem;
+            font-weight: 700;
+        }
+
+        .skill-tag {
+            display: inline-block;
+            border-radius: var(--radius-sm);
+            padding: 0.3rem 0.6rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 0.2rem;
+            border: 1px solid transparent;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .skill-found {
+            background: var(--success-light);
+            color: #34d399;
+            border-color: rgba(52, 211, 153, 0.25);
+        }
+
+        .skill-missing {
+            background: var(--danger-light);
+            color: #f87171;
+            border-color: rgba(248, 113, 113, 0.25);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        th, td {
+            padding: 1rem 1.25rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(15, 23, 42, 0.8);
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        tbody tr {
+            transition: var(--transition);
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        tbody tr:hover {
+            background: rgba(30, 41, 59, 0.6);
+            transform: scale(1.005);
+            box-shadow: var(--shadow-md);
+            position: relative;
+            z-index: 10;
+        }
+        
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #fff;
+            background: var(--surface);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .rank-badge.first { background: linear-gradient(135deg, #fbbf24, #d97706); box-shadow: 0 0 10px rgba(251,191,36,0.3); border-color: transparent; }
+        .rank-badge.second { background: linear-gradient(135deg, #9ca3af, #6b7280); border-color: transparent;}
+        .rank-badge.third { background: linear-gradient(135deg, #f97316, #c2410c); border-color: transparent;}
+
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            margin-top: 1.25rem;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(-15px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        @keyframes shine { 0% { background-position: 200% center; } 100% { background-position: -200% center; } }
+
+        @media(max-width: 1024px) {
+            .main-grid { grid-template-columns: 1fr; gap: 1.5rem;}
+            .config-grid { grid-template-columns: 1fr 1fr; }
+        }
+        
+        @media(max-width: 768px) {
+            .config-grid { grid-template-columns: 1fr; }
+            .weights { grid-template-columns: 1fr; }
+            #cardsContainer { grid-template-columns: 1fr; }
+            .header h1 { font-size: 2.2rem; }
+            .panel { padding: 1.25rem; }
+            .score-grid { grid-template-columns: 1fr; }
+        }
+    
     </style>
 </head>
 <body>
 <div class="container">
     <div class="header">
-        <h1>🔍 Multi-Resume Analyzer</h1>
-        <p>Real skill extraction & matching from actual resume files (PDF, DOCX, TXT)</p>
+        <h1>SkillScope <span>Analyzer</span></h1>
+        <p>Intelligent skill extraction & matching from actual resume files (PDF, DOCX, TXT)</p>
     </div>
 
     <div class="main-grid">
         <!-- LEFT: Required skills config -->
         <div class="panel">
-            <h2>Required Skills Configuration</h2>
+            <h2>⚙️ Required Skills Configuration</h2>
+
+            <div class="config-grid">
 
             <div class="config-section">
                 <h3>Languages</h3>
@@ -429,7 +1014,7 @@ html_content = '''<!DOCTYPE html>
                     <button onclick="addSkill('languages')">Add</button>
                 </div>
                 <div id="languages" class="skill-list"></div>
-                <div class="hint">Default: Python, C, JavaScript, Kotlin</div>
+                <div class="hint">Default: Python, C++</div>
             </div>
 
             <div class="config-section">
@@ -439,7 +1024,7 @@ html_content = '''<!DOCTYPE html>
                     <button onclick="addSkill('frameworks')">Add</button>
                 </div>
                 <div id="frameworks" class="skill-list"></div>
-                <div class="hint">Default: Angular, Node.js, Express.js, React</div>
+                <div class="hint">Default: React, Node.js</div>
             </div>
 
             <div class="config-section">
@@ -459,7 +1044,7 @@ html_content = '''<!DOCTYPE html>
                     <button onclick="addSkill('tools')">Add</button>
                 </div>
                 <div id="tools" class="skill-list"></div>
-                <div class="hint">Default: Git, GitHub, Docker, Kubernetes</div>
+                <div class="hint">Default: Git, Docker</div>
             </div>
 
             <div class="config-section">
@@ -469,41 +1054,58 @@ html_content = '''<!DOCTYPE html>
                     <button onclick="addSkill('softskills')">Add</button>
                 </div>
                 <div id="softskills" class="skill-list"></div>
-                <div class="hint">Default: Problem-Solving, Teamwork, Decision-making, Adaptability, Quick Learning</div>
+                <div class="hint">Default: Teamwork, Adaptability</div>
+            </div>
+
+            <div class="config-section">
+                <h3>Required Experience</h3>
+                <div class="skill-input">
+                    <input type="number" id="reqExp" value="0" min="0" max="50">
+                </div>
+                <div class="hint">Minimum years of experience required (Default: 0)</div>
             </div>
 
             <div class="config-section">
                 <h3>Scoring Weights</h3>
                 <div class="weights">
                     <div class="weight-box">
-                        <label>Required Skills %</label><br>
+                        <label>Tech Skills (%)</label>
                         <input type="number" id="reqWeight" value="70" min="0" max="100" onchange="normalizeWeights()">
                     </div>
                     <div class="weight-box">
-                        <label>Soft Skills %</label><br>
-                        <input type="number" id="softWeight" value="30" min="0" max="100" onchange="normalizeWeights()">
+                        <label>Soft Skills (%)</label>
+                        <input type="number" id="softWeight" value="10" min="0" max="100" onchange="normalizeWeights()">
+                    </div>
+                    <div class="weight-box">
+                        <label>Experience (%)</label>
+                        <input type="number" id="expWeight" value="20" min="0" max="100" onchange="normalizeWeights()">
                     </div>
                 </div>
                 <div class="hint">Total will be normalized to 100% automatically.</div>
             </div>
+            
+            </div>
 
-            <button class="btn btn-secondary" style="width:100%;margin-top:.6rem" onclick="resetConfig()">Reset to Defaults</button>
+            <button class="btn btn-secondary" style="width:100%; margin-top:0.5rem;" onclick="resetConfig()">Reset to Defaults</button>
         </div>
 
         <!-- RIGHT: Upload & actions -->
         <div class="panel">
-            <h2>Upload Multiple Resumes</h2>
+            <h2>📄 Upload Resumes</h2>
             <div id="uploadArea" class="upload-area" onclick="fileInput.click()">
-                <h3>📁 Drop files here or click to browse</h3>
-                <p>Multiple resumes supported (PDF / DOCX / TXT)</p>
-                <p style="font-size:.7rem;color:#999;margin-top:.3rem">The backend will extract actual text from files</p>
+                <div class="upload-icon">📁</div>
+                <h3>Drop files here or click to browse</h3>
+                <p>Supports PDF, DOCX, and TXT files</p>
+                <p style="font-size:0.75rem; color:var(--text-muted); margin-top:0.5rem;">The backend will extract actual text from files</p>
             </div>
             <input id="fileInput" type="file" multiple accept=".pdf,.docx,.txt">
 
             <div id="fileList" class="file-list"></div>
 
             <div class="btn-row">
-                <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeResumes()">🔍 Analyze Resumes</button>
+                <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeResumes()">
+                    <span style="font-size: 1.2rem;">✨</span> Analyze Resumes
+                </button>
                 <button class="btn btn-secondary" onclick="clearFiles()">Clear</button>
             </div>
         </div>
@@ -513,18 +1115,21 @@ html_content = '''<!DOCTYPE html>
     <div id="results" class="results hidden">
         <div id="loading" class="loading hidden">
             <div class="spinner"></div>
-            <p>Analyzing resumes... Please wait</p>
+            <p>Analyzing resumes intelligently... Please wait</p>
         </div>
 
         <div id="resultsContent" class="hidden">
             <div class="results-header">
                 <h2>📊 Analysis Results</h2>
-                <select id="sortBy" onchange="updateViews()">
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <button class="btn btn-primary" style="padding: 0.6rem 1.25rem; font-size: 0.85rem; height: 100%; border-radius: 8px;" onclick="downloadPDF()">⬇ Download PDF</button>
+                    <select id="sortBy" onchange="updateViews()">
                     <option value="overall">Sort by Overall Score</option>
                     <option value="required">Sort by Required Skills Match</option>
                     <option value="soft">Sort by Soft Skills Match</option>
                     <option value="name">Sort by Name (A–Z)</option>
                 </select>
+            </div>
             </div>
 
             <div id="stats" class="stats-grid"></div>
@@ -539,18 +1144,21 @@ html_content = '''<!DOCTYPE html>
             </div>
 
             <div id="tableView" class="view-section hidden">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Rank</th>
-                        <th>Resume</th>
-                        <th>Overall</th>
-                        <th>Required Skills</th>
-                        <th>Soft Skills</th>
-                    </tr>
-                    </thead>
-                    <tbody id="tableBody"></tbody>
-                </table>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Resume</th>
+                            <th>Overall</th>
+                            <th>Tech Skills</th>
+                            <th>Soft Skills</th>
+                            <th>Experience</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -560,11 +1168,11 @@ html_content = '''<!DOCTYPE html>
 
 <script>
     const defaultConfig = {
-        languages:['Python','C','JavaScript','Kotlin'],
-        frameworks:['Angular','Node.js','Express.js','React'],
+        languages:['Python','C++'],
+        frameworks:['React','Node.js'],
         databases:['SQL','MongoDB'],
-        tools:['Git','GitHub','Docker','Kubernetes'],
-        softskills:['Problem-Solving','Teamwork','Decision-making','Adaptability','Quick Learning'],
+        tools:['Git','Docker'],
+        softskills:['Teamwork','Adaptability'],
         reqWeight:70,
         softWeight:30
     };
@@ -646,25 +1254,36 @@ html_content = '''<!DOCTYPE html>
         addDefaults('databases',defaultConfig.databases);
         addDefaults('tools',defaultConfig.tools);
         addDefaults('softskills',defaultConfig.softskills);
-        document.getElementById('reqWeight').value=defaultConfig.reqWeight;
-        document.getElementById('softWeight').value=defaultConfig.softWeight;
+        document.getElementById('reqWeight').value=70;
+        document.getElementById('softWeight').value=10;
+        document.getElementById('expWeight').value=20;
+        document.getElementById('reqExp').value=0;
     }
 
     function normalizeWeights(){
         let req=parseInt(document.getElementById('reqWeight').value)||0;
         let soft=parseInt(document.getElementById('softWeight').value)||0;
-        const total=req+soft;
+        let exp=parseInt(document.getElementById('expWeight').value)||0;
+        const total=req+soft+exp;
         if(total===0){
             document.getElementById('reqWeight').value=70;
-            document.getElementById('softWeight').value=30;
+            document.getElementById('softWeight').value=10;
+            document.getElementById('expWeight').value=20;
             return;
         }
         document.getElementById('reqWeight').value=Math.round(req/total*100);
         document.getElementById('softWeight').value=Math.round(soft/total*100);
+        document.getElementById('expWeight').value=Math.round(exp/total*100);
     }
 
     function handleFiles(fileList){
-        files = Array.from(fileList);
+        const newFiles = Array.from(fileList);
+        newFiles.forEach(newFile => {
+            // Prevent exact duplicates by filename
+            if (!files.some(f => f.name === newFile.name)) {
+                files.push(newFile);
+            }
+        });
         renderFileList();
     }
 
@@ -700,7 +1319,9 @@ html_content = '''<!DOCTYPE html>
 
         const skills=getSkillsFromDOM();
         const reqWeight=parseInt(document.getElementById('reqWeight').value)||70;
-        const softWeight=parseInt(document.getElementById('softWeight').value)||30;
+        const softWeight=parseInt(document.getElementById('softWeight').value)||10;
+        const expWeight=parseInt(document.getElementById('expWeight').value)||20;
+        const reqExp=parseInt(document.getElementById('reqExp').value)||0;
 
         // Show loading
         document.getElementById('results').classList.remove('hidden');
@@ -718,7 +1339,9 @@ html_content = '''<!DOCTYPE html>
         const skillsData = {
             ...skills,
             reqWeight: reqWeight,
-            softWeight: softWeight
+            softWeight: softWeight,
+            expWeight: expWeight,
+            reqExp: reqExp
         };
 
         try {
@@ -759,18 +1382,63 @@ html_content = '''<!DOCTYPE html>
         }
     }
 
+    let currentSortedResults = [];
+
     function updateViews(){
         if(results.length===0) return;
         const sortBy=document.getElementById('sortBy').value;
         let sorted=[...results];
-        if(sortBy==='overall') sorted.sort((a,b)=>b.overallScore-a.overallScore);
-        else if(sortBy==='required') sorted.sort((a,b)=>b.requiredScore-a.requiredScore);
-        else if(sortBy==='soft') sorted.sort((a,b)=>b.softScore-a.softScore);
-        else if(sortBy==='name') sorted.sort((a,b)=>a.filename.localeCompare(b.filename));
+        if(sortBy==='required') sorted.sort((a,b)=>(Number(b.requiredScore)||0)-(Number(a.requiredScore)||0));
+        else if(sortBy==='soft') sorted.sort((a,b)=>(Number(b.softScore)||0)-(Number(a.softScore)||0));
+        else if(sortBy==='name') sorted.sort((a,b)=>(a.filename||'').localeCompare(b.filename||''));
+        else sorted.sort((a,b)=>(Number(b.overallScore)||0)-(Number(a.overallScore)||0));
+
+        currentSortedResults = sorted;
 
         renderStats(sorted);
         renderCards(sorted);
         renderTable(sorted);
+    }
+
+    function downloadPDF() {
+        if (!currentSortedResults || currentSortedResults.length === 0) return;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        doc.setFontSize(18);
+        doc.text('SkillScope Analyzer - Results', 14, 22);
+        
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+        doc.text(`Total Resumes Analyzed: ${currentSortedResults.length}`, 14, 30);
+        
+        const tableData = currentSortedResults.map((r, i) => [
+            i + 1,
+            r.filename,
+            (r.overallScore || 0) + '%',
+            (r.requiredScore || 0) + '%',
+            (r.softScore || 0) + '%',
+            r.yearsExperience + ' Yrs (' + (r.expScore || 0) + '%)'
+        ]);
+        
+        doc.autoTable({
+            startY: 35,
+            head: [['Rank', 'Resume', 'Overall Score', 'Tech Skills', 'Soft Skills', 'Experience']],
+            body: tableData,
+            theme: 'grid',
+            styles: { fontSize: 9, cellPadding: 3 },
+            headStyles: { fillColor: [99, 102, 241], halign: 'center' },
+            columnStyles: {
+                0: { halign: 'center', cellWidth: 15 },
+                2: { halign: 'center', cellWidth: 26 },
+                3: { halign: 'center', cellWidth: 26 },
+                4: { halign: 'center', cellWidth: 26 },
+                5: { halign: 'center', cellWidth: 28 }
+            },
+            alternateRowStyles: { fillColor: [245, 247, 250] }
+        });
+        
+        doc.save('Resume_Analysis_Results.pdf');
     }
 
     function renderStats(list){
@@ -778,6 +1446,7 @@ html_content = '''<!DOCTYPE html>
         const n=list.length;
         const avgReq=Math.round(list.reduce((s,r)=>s+(r.requiredScore||0),0)/n);
         const avgSoft=Math.round(list.reduce((s,r)=>s+(r.softScore||0),0)/n);
+        const avgExp=Math.round(list.reduce((s,r)=>s+(r.yearsExperience||0),0)/n);
         const avgOverall=Math.round(list.reduce((s,r)=>s+(r.overallScore||0),0)/n);
         stats.innerHTML = `
           <div class="stat-box">
@@ -786,11 +1455,11 @@ html_content = '''<!DOCTYPE html>
           </div>
           <div class="stat-box">
             <div class="stat-value">${avgReq}%</div>
-            <div class="stat-label">Avg Required Skills</div>
+            <div class="stat-label">Avg Tech Skills</div>
           </div>
           <div class="stat-box">
-            <div class="stat-value">${avgSoft}%</div>
-            <div class="stat-label">Avg Soft Skills</div>
+            <div class="stat-value">${avgExp}</div>
+            <div class="stat-label">Avg Years Exp</div>
           </div>
           <div class="stat-box">
             <div class="stat-value">${avgOverall}%</div>
@@ -828,14 +1497,14 @@ html_content = '''<!DOCTYPE html>
               </div>
               <div class="score-grid">
                 <div class="score-item">
-                  <div class="score-item-label">Required Skills</div>
+                  <div class="score-item-label">Tech Skills</div>
                   <div class="score-item-value">${r.requiredScore}%</div>
                   <div class="progress-bar"><div class="progress-fill" style="width:${r.requiredScore}%"></div></div>
                 </div>
                 <div class="score-item">
-                  <div class="score-item-label">Soft Skills</div>
-                  <div class="score-item-value">${r.softScore}%</div>
-                  <div class="progress-bar"><div class="progress-fill" style="width:${r.softScore}%"></div></div>
+                  <div class="score-item-label">Experience</div>
+                  <div class="score-item-value">${r.yearsExperience} Yrs</div>
+                  <div class="progress-bar"><div class="progress-fill" style="width:${r.expScore}%"></div></div>
                 </div>
               </div>
               <div class="skills-block">
@@ -871,6 +1540,7 @@ html_content = '''<!DOCTYPE html>
                <td><strong>${r.overallScore || '—'}%</strong></td>
                <td>${r.requiredScore || '—'}%</td>
                <td>${r.softScore || '—'}%</td>
+               <td>${r.yearsExperience} Yrs (${r.expScore || 0}%)</td>
             `;
             tbody.appendChild(tr);
         });
@@ -909,8 +1579,15 @@ def extract_text_from_docx(filepath):
     try:
         doc = Document(filepath)
         text = ""
+        # Extract text from paragraphs
         for paragraph in doc.paragraphs:
             text += paragraph.text + "\n"
+        # Extract text from tables
+        for table in doc.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    text += cell.text + " "
+                text += "\n"
         return text
     except Exception as e:
         return f"Error reading DOCX: {str(e)}"
@@ -957,7 +1634,7 @@ def extract_contact_info(text):
     email_pattern = r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
     email_match = re.search(email_pattern, text)
     if email_match:
-        info['email'] = email_match.group()
+        info['email'] = email_match.group().strip()
 
     # Phone
     phone_pattern = r'\b(\d{3}[-.]?\d{3}[-.]?\d{4}|\+?\d{1,3}[-.]?\d{1,4}[-.]?\d{1,9})\b'
@@ -966,6 +1643,22 @@ def extract_contact_info(text):
         info['phone'] = phone_match.group()
 
     return info
+
+def extract_experience(text):
+    """Extract years of experience from text"""
+    import re
+    # Match patterns like "5 years of experience", "5+ years experience"
+    pattern1 = r'\b(\d+)\+?\s*years?(?:\s+of)?\s+experience\b'
+    # Match patterns like "Experience: 2 years", "Experience - 5+ years"
+    pattern2 = r'\bexperience\b\s*[:-]?\s*(\d+)\+?\s*years?\b'
+    
+    text_lower = text.lower()
+    matches = re.findall(pattern1, text_lower) + re.findall(pattern2, text_lower)
+    
+    if matches:
+        # Get the max years if multiple are found
+        return max([int(m) for m in matches])
+    return 0
 
 @app.route('/')
 def index():
@@ -1031,13 +1724,25 @@ def analyze_resumes():
                 if len(soft_skills) > 0:
                     soft_score = round((len(found_soft) / len(soft_skills)) * 100)
 
+                # Experience Score
+                required_exp = int(skills_data.get('reqExp', 0))
+                found_exp = extract_experience(resume_text)
+                exp_score = 0
+                if required_exp == 0:
+                    exp_score = 100
+                elif found_exp >= required_exp:
+                    exp_score = 100
+                else:
+                    exp_score = round((found_exp / required_exp) * 100)
+
                 # Calculate overall score
-                req_weight = skills_data.get('reqWeight', 70)
-                soft_weight = skills_data.get('softWeight', 30)
-                total_weight = req_weight + soft_weight
+                req_weight = int(skills_data.get('reqWeight', 70))
+                soft_weight = int(skills_data.get('softWeight', 10))
+                exp_weight = int(skills_data.get('expWeight', 20))
+                total_weight = req_weight + soft_weight + exp_weight
 
                 if total_weight > 0:
-                    overall_score = round((required_score * req_weight + soft_score * soft_weight) / total_weight)
+                    overall_score = round((required_score * req_weight + soft_score * soft_weight + exp_score * exp_weight) / total_weight)
                 else:
                     overall_score = 0
 
@@ -1046,9 +1751,11 @@ def analyze_resumes():
 
                 result = {
                     'filename': filename,
+                    'overallScore': overall_score,
                     'requiredScore': required_score,
                     'softScore': soft_score,
-                    'overallScore': overall_score,
+                    'expScore': exp_score,
+                    'yearsExperience': found_exp,
                     'foundRequired': found_required,
                     'missingRequired': missing_required,
                     'foundSoft': found_soft,
